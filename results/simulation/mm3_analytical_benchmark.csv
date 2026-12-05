@@ -1,0 +1,2 @@
+servers,arrival_rate_per_hour,service_rate_per_server_hour,utilization,steady_state_wait_probability,steady_state_mean_queue_wait_min,steady_state_stable
+3,2.751353441608662,3.4277077931907605,0.2675600924009435,0.05247717042524623,0.4180465217935316,True
