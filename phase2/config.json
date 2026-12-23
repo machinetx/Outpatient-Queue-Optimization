@@ -1,0 +1,67 @@
+{
+  "seed": 20261221,
+  "replications": 30,
+  "dates_per_stratum": 2,
+  "workers": 5,
+  "bootstrap_draws": 4000,
+  "scenarios": {
+    "D0": 0,
+    "D1": 0.3,
+    "D2": 0.6,
+    "D3": 0
+  },
+  "resources": {
+    "R0": [
+      1,
+      1,
+      1
+    ],
+    "R1": [
+      2,
+      1,
+      1
+    ],
+    "R2": [
+      1,
+      2,
+      1
+    ],
+    "R3": [
+      1,
+      1,
+      2
+    ],
+    "R4": [
+      1,
+      2,
+      2
+    ],
+    "R5": [
+      2,
+      2,
+      2
+    ]
+  },
+  "assumed": {
+    "early": 15,
+    "grace": 10,
+    "first_weight": 2,
+    "return_weight": 1,
+    "k": 2,
+    "delay": 10,
+    "max_calls": 3,
+    "protection": 30,
+    "return_probability": 0.35,
+    "miss_probability": 0.1,
+    "peak_fraction": 0.65,
+    "peak_factor": 0.3
+  },
+  "theory": {
+    "repetitions": 20,
+    "warmup": 5000,
+    "window": 50000,
+    "mu": 1,
+    "load": 0.75,
+    "relative_tolerance": 0.05
+  }
+}

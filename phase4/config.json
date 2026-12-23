@@ -1,0 +1,46 @@
+{
+  "seed": 20261224,
+  "workers": 5,
+  "dev_per_weekday": 6,
+  "val_per_weekday": 10,
+  "dev_reps": 8,
+  "val_reps": 30,
+  "bootstrap": 4000,
+  "notice": 30,
+  "delay": 60,
+  "fixed": [
+    0,
+    120,
+    360
+  ],
+  "thresholds": [
+    [
+      3,
+      20
+    ],
+    [
+      5,
+      20
+    ],
+    [
+      5,
+      30
+    ],
+    [
+      7,
+      30
+    ]
+  ],
+  "leads": [
+    15,
+    30,
+    60
+  ],
+  "base_lead": 30,
+  "period": 15,
+  "shift_length": 240,
+  "backup": "D04",
+  "protected": "D05",
+  "assumptions": "Unpaid absence. Standby without retainer, roster and prices frozen. Four hour dispatch must end by 18:00. Only designated closer accepts new work after 18:00. Each worker may finish the current service.",
+  "selection": "One fixed window and one trigger across S1 and S3. Minimize number of failed scenarios, then average over-30 rate (including failures), mean cost, mean wait, input order. No retuning on holdout. A2 selection uses 30 minute lag."
+}

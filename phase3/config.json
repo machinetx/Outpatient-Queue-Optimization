@@ -1,0 +1,50 @@
+{
+  "seed": 20261222,
+  "development_start": "2022-01-01",
+  "cutoff": "2025-01-01",
+  "development_per_weekday": 8,
+  "validation_per_weekday": 10,
+  "dev_reps": 12,
+  "val_reps": 30,
+  "bootstrap": 4000,
+  "workers": 5,
+  "min_net_hours": 4,
+  "max_net_hours": 8,
+  "max_continuous_hours": 5,
+  "min_break_side_hours": 2,
+  "break_minutes": 30,
+  "short_hours": 5,
+  "headcounts": [
+    3,
+    3,
+    8
+  ],
+  "role_limits": [
+    2,
+    2,
+    4
+  ],
+  "unavailable": {},
+  "staff_skills": {},
+  "non_closers": [],
+  "prices": {
+    "rates": [
+      1,
+      1.5,
+      4
+    ],
+    "overtime": 1.5,
+    "premium": 0,
+    "fixed": 0
+  },
+  "targets": [
+    0.85,
+    0.85,
+    0.85
+  ],
+  "sla": 0.1,
+  "p95_limit": 45,
+  "max_iterations": 8,
+  "time_limit": 15,
+  "assumptions": "ASSUMED: all staff rules, availability, unpaid breaks, paid clearance, prices, utilization and SLA limits. Fixed pool, no hiring."
+}

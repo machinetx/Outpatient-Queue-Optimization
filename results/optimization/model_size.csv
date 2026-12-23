@@ -1,0 +1,4 @@
+role,variables,constraints,planned_cost,gap,status
+registration,738,24,10,0,Optimization terminated successfully. (HiGHS Status 7: Optimal)
+vitals,738,24,15,0,Optimization terminated successfully. (HiGHS Status 7: Optimal)
+doctor,1968,29,80,2.84570628593e-15,Optimization terminated successfully. (HiGHS Status 7: Optimal)
