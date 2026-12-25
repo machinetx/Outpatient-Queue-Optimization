@@ -50,13 +50,14 @@ Run all unit, invariant, accounting, MILP, and dispatch-causality tests via Pyth
 .\.venv\Scripts\python.exe -B -m unittest discover -v
 ```
 
-- **Expected result in a clean public checkout:** **91 tests discovered → 74 passed, 17 skipped (`OK (skipped=17)`)**.
-- **Why 17 tests are explicitly skipped:**
+- **Expected result in a clean public checkout:** **101 tests discovered → 83 passed, 18 skipped (`OK (skipped=18)`)**.
+- **Why 18 tests are explicitly skipped:**
   - `test_phase1_calibration.py` (**4 skipped**): `test_calendar_balance`, `test_date_coverage_and_intervals`, `test_json_round_trip`, `test_time_conservation` — require local `phase0/` and `phase1/` outputs.
   - `phase2/test_phase2.py` (**6 skipped**): `test_coupling`, `test_historical_replay`, `test_mixture` (require private Phase 1 calibration and source calendar) plus `test_staff_balance`, `test_trace_reconstruction`, `test_volume_and_crn` (require local `phase2/results/kpi.csv` full-run outputs).
   - `phase3/test_phase3.py` (**4 skipped**): `test_crn` and `test_isolation` (require local Phase 2 experiment panel), `test_frozen_recommendation` (requires `phase3/results/freeze.json`), and `test_locked_validation` (requires `phase3/results/validation_lock.txt`).
   - `phase4/test_phase4.py` (**3 skipped**): `test_date_isolation` and `test_input_pairing` (require local Phase 3 `validation_lock.txt`), and `test_delivery` (requires local Phase 4 `validation_lock.txt`).
-- **Full research environment:** When all local Phase 0–4 inputs and outputs exist, all **91 tests pass (0 skipped)**.
+  - `queueing_analysis/test_infinite_server.py` (**1 skipped**): `test_date_split_isolation` (requires local Phase 1–4 date panels); all 9 analytical $M/M/\infty$, $M/D/\infty$, conservation, and small-sample tests pass with no private data.
+- **Full research environment:** When all local Phase 0–4 inputs and outputs exist, all **101 tests pass (0 skipped)**.
 
 ### 2.3 Regenerating the English Value Stream Figure
 The English value stream chart ([`figures/01_value_stream.png`](../figures/01_value_stream.png)) reads only reviewed Sample B aggregates from [`results/calibration/flow.csv`](../results/calibration/flow.csv):
@@ -102,7 +103,10 @@ Run each stage sequentially from the repository root (`-B` avoids writing `__pyc
 .\.venv\Scripts\python.exe -B -m phase4.experiments all
 .\.venv\Scripts\python.exe -B -m phase4.verify
 
-# Full automated verification (expects 91 passed, 0 skipped)
+# Queueing-theoretic enhancement (analytical M/M/inf & M/D/inf check + controlled comparison)
+.\.venv\Scripts\python.exe -B -m queueing_analysis.infinite_server all
+
+# Full automated verification (expects 101 passed, 0 skipped)
 .\.venv\Scripts\python.exe -B -m unittest discover -v
 ```
 

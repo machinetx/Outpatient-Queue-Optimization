@@ -1,0 +1,3 @@
+﻿model,params,n_reps,steady_analytic,steady_empirical,steady_rel_error,max_pointwise_rel_error,max_interval_rel_error,mean_dispersion_ratio,postclose_work_mean,conservation_max_error
+M/M/inf,"lam=0.2, mu=0.05, T=300.0",3000,4,4.04033333333,0.0100833333333,0.0151100272612,0.0126116584174,1.0006470211,81.4410222466,9.09494701773e-13
+M/D/inf,"lam=0.1, s=45.0, T=300.0",3000,4.5,4.458,0.00933333333333,0.01,0.0134399147703,1.0151308813,100.241736408,4.54747350886e-13

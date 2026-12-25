@@ -6,6 +6,8 @@
 /phase1/
 /phase[234]/results/
 /phase[234]/figures/
+/queueing_analysis/results/
+/queueing_analysis/figures/
 **/private/
 **/raw/
 **/processed/
@@ -21,6 +23,7 @@
 !/results/simulation/
 !/results/optimization/
 !/results/contingency/
+!/results/queueing/
 /figures/*
 /inputs/*
 *.csv
@@ -138,3 +141,12 @@ dist/
 !/results/optimization/model_size.csv
 !/results/optimization/intervals.csv
 !/results/calibration/calendar.csv
+!/figures/09_offered_load.png
+!/figures/10_capacity_comparison.png
+!/results/queueing/analytical_summary.csv
+!/results/queueing/analytical_verification.csv
+!/results/queueing/conservation_audit.csv
+!/results/queueing/development_comparison.csv
+!/results/queueing/holdout_evaluation.csv
+!/results/queueing/holdout_paired.csv
+!/results/queueing/offered_load_profile.csv

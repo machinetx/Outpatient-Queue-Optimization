@@ -2,7 +2,7 @@
 
 **Discrete-Event Simulation, Workforce Scheduling and Operational Resilience**
 
-[Management Summary](docs/management_summary.md) · [Final Project Report](docs/final_project_report.md) · [Methodology](docs/methodology.md) · [Data Sources](docs/data_sources.md) · [Reproducibility](docs/reproducibility.md) · [Limitations](docs/limitations.md)
+[Management Summary](docs/management_summary.md) · [Final Project Report](docs/final_project_report.md) · [Methodology](docs/methodology.md) · [Offered Load Analysis](docs/offered_load_analysis.md) · [Data Sources](docs/data_sources.md) · [Reproducibility](docs/reproducibility.md) · [Limitations](docs/limitations.md)
 
 ## Executive Summary
 
@@ -30,7 +30,8 @@ Across four feedback iterations on a development panel of 112 evaluated legal ro
 | SLA violation rate (> 30 min wait) | **9.02%** (Phase 3 validation) | Target ≤ 10%; [validation.csv](results/optimization/validation.csv) |
 | One-sided 95% UCB on violation rate | **9.51%** | Date-clustered bootstrap (4,000 draws); satisfies ≤ 10% threshold; [intervals.csv](results/optimization/intervals.csv) |
 | Analytical queueing benchmark error | **1.07% max relative error** | Across 12 steady-state M/M/1 and M/M/3 metrics (5% tolerance); [theory.csv](results/simulation/theory.csv) |
-| Automated test suite | **91 tests** (full research env) | Clean public release: **74 passed, 17 skipped** (explicitly skipped when private inputs or full-run artifacts are absent) |
+| $M_t/G/\infty$ offered-load verification | **1.01% ($M/M/\infty$), 0.93% ($M/D/\infty$)** | Steady-state rel. error across 3,000 reps; workload conservation error $< 10^{-12}$; [analytical_summary.csv](results/queueing/analytical_summary.csv) |
+| Automated test suite | **101 tests** (full research env) | Clean public release: **83 passed, 18 skipped** (explicitly skipped when private inputs or full-run artifacts are absent) |
 
 > **Interpretation boundary:** Cost reductions are model-based estimates relative to the executable all-day two-physician baseline **B0** under assumed relative hourly wages, assumed overtime multipliers, and a fixed demand-and-service input model. Simulated patient-visit totals count paired Monte Carlo runs rather than distinct real-world individuals.
 
@@ -148,6 +149,29 @@ Development screened **112 legal employee rosters** (including legal realization
 3. **Arrival concentration is more destructive than higher daily volume.** Under frozen schedule B4, compressing the same daily volume (32.73 visits/day) into the morning (`S3`, raising pre-10:00 arrivals from 22.55% to 53.46%) produced a **57.32-minute mean wait** and **68.21%** waiting > 30 min. By contrast, a **+30.34% volume surge** spread across the day (`S1`, 42.66 visits/day) produced a **20.44-minute mean wait** and **26.43%** waiting > 30 min ([stress_summary.csv](results/contingency/stress_summary.csv)). Moreover, `S3` ended early (mean clear time 17:39, only 0.37 overtime hours), showing that end-of-day overtime hides severe morning congestion.
 4. **Closing authorization is a structural single point of failure.** When B4's closing physician (`D03`, 14:00–18:00) was absent without intervention, **8,462 simulated visits remained unfinished** across all 1,500 simulated days (5.64 unfinished/day). Dispatching an ordinary replacement (`D04`, covering 14:00–18:00 without closing authorization) yielded a seemingly passing 7.96% >30 min rate among *completed* visits, yet still left **1,424 visits unfinished** across 999 days. Only an explicitly authorized replacement (`D05`) restored 100% completion ([stress_summary.csv](results/contingency/stress_summary.csv)).
 
+## Queueing-Theoretic Enhancement ($M_t/G/\infty$ Offered Load)
+
+To test whether classical time-varying infinite-server queueing theory improves workforce planning without duplicating existing logic, we audited Phase 3's initial capacity estimator (`phase3/optimizer.py:workload`) and built an independent **Empirical Infinite-Server Offered Load** module ([`queueing_analysis/infinite_server.py`](queueing_analysis/infinite_server.py); full analysis in [docs/offered_load_analysis.md](docs/offered_load_analysis.md)).
+
+- **Why it differs from Phase 3's original heuristic:** The original Phase 3 estimator credits each patient's full service duration to the starting half-hour bin, applies a pathwise finite-capacity carryover approximation, and folds post-18:00 work into the `17:30–18:00` bin. The infinite-server estimator instead computes exact service-interval overlaps $\max(0, \min(b, t+\Delta) - \max(a, t))$ across all three tandem nodes (`Registration → Vitals → Doctor`), tracks post-18:00 residual work separately (exact pathwise conservation error $\le 2.27 \times 10^{-13}$), and captures downstream peak lag cleanly without injecting queueing carryover.
+- **Appointment-system boundary (non-Poisson check):** While classical $M_t/G/\infty$ yields $N(t) \sim \text{Poisson}(m(t))$, empirical dispersion checks show that scheduled appointment arrivals produce **underdispersed** occupancy ($\text{Var}(N(t)) / \mathbb{E}[N(t)] = 0.785$ at the physician station in `D0`, vs. `1.001` and `1.015` in analytical $M/M/\infty$ and $M/D/\infty$ benchmarks). The model therefore uses the infinite-server expected offered load $\bar{m}_{r,k}$ with the exact Phase 3 utilization conversion rule ($d_{r,k} = \text{clip}(\lceil \bar{m}_{r,k} / 0.85 \rceil, 1, \text{cap}_r)$) without claiming a Poisson marginal distribution or asymptotic square-root staffing.
+- **Controlled CRN comparison (50 newly frozen 2025 holdout dates × 30 reps = 1,500 days/scenario):** Changing *only* the initial workload estimator while holding the MILP, shift templates, prices, and SimPy feedback loop identical:
+
+| Scenario | Method | Init Doctor Hrs | MILP / SimPy Calls | Final Doctor Hrs | Holdout Cost / Day | Holdout P95 (min) | Holdout Wait > 30m (95% UCB) |
+|---|---|---:|---|---:|---:|---:|---:|
+| D0 · Normal | Original (Phase 3) | 19.5 | 45 / 34 | 14.0 | 85.17 | **37.35** | **8.56% (9.04%)** |
+| D0 · Normal | Infinite-Server ($M_t/G/\infty$) | **18.5** | **41 / 32** | 14.0 | **84.82** | 39.33 | 9.59% (10.16%) |
+| D1 · +30% Demand | Original (Phase 3) | 20.0 | **27 / 25** | 18.0 | 102.75 | 39.97 | 9.77% (10.32%) |
+| D1 · +30% Demand | Infinite-Server ($M_t/G/\infty$) | **19.5** | 38 / 33 | **17.5** | **100.06** | **38.36** | **9.27% (9.78%)** |
+| D3 · AM Peak | Original (Phase 3) | 19.5 | 42 / 29 | 17.0 | 97.86 | 38.82 | 10.32% (11.28% · FAIL) |
+| D3 · AM Peak | Infinite-Server ($M_t/G/\infty$) | **17.5** | **32 / 19** | **16.5** | **96.35** | **35.85** | **8.89% (9.70% · PASS)** |
+
+*Data: [development_comparison.csv](results/queueing/development_comparison.csv), [holdout_evaluation.csv](results/queueing/holdout_evaluation.csv), [holdout_paired.csv](results/queueing/holdout_paired.csv). On flat baseline demand (`D0`), both methods reach 14.0 physician-hours and Phase 3's frozen `B4` retains wider SLA headroom; under +30% volume (`D1`) and morning surge (`D3`), the infinite-server initialization delivers lower final holdout cost, lower P95 wait, compliant UCBs, and 34.5% fewer SimPy evaluations in `D3`.*
+
+![Time-varying infinite-server offered load across Registration, Vitals, and Doctor](figures/09_offered_load.png)
+
+![Controlled comparison of Original Phase 3 vs Infinite-Server capacity estimation](figures/10_capacity_comparison.png)
+
 ## Operational Stress Testing
 
 Phase 4 stress-tested frozen rosters `B0`, `B1`, and `B4` on an independent **50-date × 30-replication** panel (2025 dates disjoint from Phases 2 and 3) across three operational shocks:
@@ -187,6 +211,8 @@ Additional curated visuals included in `figures/` and discussed in the technical
 - [Time-Varying Demand vs. Staffing](figures/04_demand_staff.png) — half-hour workload against planned B4 headcount across all three stations
 - [Frozen Rosters Under Demand Stress](figures/07_stress.png) — B0, B1, and B4 under normal demand (S0), +30% growth (S1), and morning concentration (S3)
 - [Contingency Response Comparison](figures/08_response.png) — day-ahead fallback, fixed reinforcement, and live threshold dispatch under S1 and S3
+- [Time-Varying Infinite-Server Offered Load](figures/09_offered_load.png) — uncongested pointwise $m(t)$, 30-min interval average, downstream peak lag, and post-18:00 residual work across all three nodes
+- [Capacity Estimation Comparison](figures/10_capacity_comparison.png) — Original Phase 3 vs. $M_t/G/\infty$ offered-load initial demand shifts, MILP/SimPy effort, and frozen holdout cost & SLA across D0, D1, and D3
 
 ## Repository Structure
 
@@ -197,13 +223,14 @@ Additional curated visuals included in `figures/` and discussed in the technical
 | [phase2/](phase2/) | SimPy three-station engine, dispatch policies (`Q0`–`Q4`), analytical M/M/c checks, and capacity experiments |
 | [phase3/](phase3/) | Legal shift template generator, HiGHS MILP optimizer, `PaidWorker` accounting, feedback loop, and validation |
 | [phase4/](phase4/) | Stress scenarios (`S0`–`S3`), causal dispatch adapter, finite-shift clearance replay, and holdout verification |
+| [queueing_analysis/](queueing_analysis/) | Empirical $M_t/G/\infty$ offered-load estimator, $M/M/\infty$ & $M/D/\infty$ analytical checks, controlled comparison, and unit tests |
 | [value_stream.py](value_stream.py) | Reproducible script rendering the English value stream figure from reviewed aggregate CSVs |
 | [inputs/](inputs/) | Extracted historical policy curves (`policies.csv`, 82 definitions) and excluded calendar dates (`excluded_dates.csv`, 100 dates) |
-| [results/](results/) | Reviewed aggregate CSV outputs organized under `calibration/`, `simulation/`, `optimization/`, and `contingency/` |
-| [figures/](figures/) | Eight curated high-resolution PNG figures (all English) |
-| [docs/](docs/) | [Final Project Report](docs/final_project_report.md), [Methodology](docs/methodology.md), [Management Summary](docs/management_summary.md), [Data Sources](docs/data_sources.md), [Reproducibility](docs/reproducibility.md), and [Limitations](docs/limitations.md) |
+| [results/](results/) | Reviewed aggregate CSV outputs organized under `calibration/`, `simulation/`, `optimization/`, `contingency/`, and `queueing/` |
+| [figures/](figures/) | Ten curated high-resolution PNG figures (all English) |
+| [docs/](docs/) | [Final Project Report](docs/final_project_report.md), [Methodology](docs/methodology.md), [Offered Load Analysis](docs/offered_load_analysis.md), [Management Summary](docs/management_summary.md), [Data Sources](docs/data_sources.md), [Reproducibility](docs/reproducibility.md), and [Limitations](docs/limitations.md) |
 | [data/README.md](data/README.md) | Local private-data directory layout and exclusion policy |
-| `test_phase0_audit.py`, `test_phase1_calibration.py`, `phase*/test_phase*.py` | Automated unit, invariant, accounting, and delivery-lock test suites (91 tests total) |
+| `test_phase0_audit.py`, `test_phase1_calibration.py`, `phase*/test_phase*.py`, `queueing_analysis/test_infinite_server.py` | Automated unit, invariant, accounting, analytical queueing, and delivery-lock test suites (101 tests total) |
 
 ## Quick Start
 
@@ -227,7 +254,7 @@ On macOS or Linux, replace `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
 - **Temporal and panel isolation:** Phase 3 development (40 dates, 2022–2024), Phase 3 validation (50 dates, 2025), and Phase 4 validation (50 disjoint 2025 dates) exclude all Phase 2 dates and the 100 legacy sampled dates (`inputs/excluded_dates.csv`). SHA-256 lock files verify that frozen schedules and source hashes do not change before validation runs.
 - **Date-clustered bootstrap inference:** All confidence intervals and one-sided 95% upper confidence bounds resample whole dates (4,000 draws), keeping all within-day replications and paired strategies together.
 - **Analytical and conservation verification:** Steady-state M/M/1 and M/M/3 benchmarks match Erlang C theory within **1.07% maximum relative error** across 12 metrics (`p_wait`, `mean_wait`, `Lq`, `L`, `utilization`, and Little's Law check; [theory.csv](results/simulation/theory.csv)). Finite-day runs enforce patient conservation, elapsed-time decomposition, non-overlapping staff schedules, paid-hours reconciliation, and causal pre-trigger prefix identity for live dispatch.
-- **Automated testing:** The full internal research workspace passes all **91 automated tests**. In a clean public release checkout (without private source files or full-run `phase*/results/` artifacts), the suite reports **74 passed and 17 explicitly skipped** (`unittest` skip conditions mark tests requiring private inputs or local full-run locks; no tests are deleted or weakened).
+- **Automated testing:** The full internal research workspace passes all **101 automated tests** (91 core Phase 0–4 tests + 10 infinite-server offered-load and analytical queueing tests). In a clean public release checkout (without private source files or full-run `phase*/results/` artifacts), the suite reports **83 passed and 18 explicitly skipped** (`unittest` skip conditions mark tests requiring private inputs or local full-run locks; no tests are deleted or weakened).
 
 ## Limitations
 
